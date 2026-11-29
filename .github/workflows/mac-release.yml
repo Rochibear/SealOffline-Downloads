@@ -44,8 +44,8 @@ jobs:
           persist-credentials: false
       - name: Verify and unpack Mac builder
         run: |
-          printf '%s  %s\n' 53437351fe6dd627e583aa71e0b86e4589899b3ae4b28fae97ec1bc79fd48e92 SealOffline-Mac-CI-Builder.zip | shasum -a 256 -c -
-          unzip -q -o SealOffline-Mac-CI-Builder.zip
+          printf '%s  %s\n' 02914cc7fdc4ca2b07776bf8ca99e0aad9813a78072f6c777beec42ae170754e SealOffline-Mac-CI-Builder-v2.zip | shasum -a 256 -c -
+          unzip -q -o SealOffline-Mac-CI-Builder-v2.zip
       - name: Resolve Windows source
         id: source
         env:
@@ -78,6 +78,7 @@ jobs:
         if: steps.source.outputs.version != ''
         env:
           VERSION: ${{ steps.source.outputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p dist
           bash mac-builder/Build-from-GitHub.command "$VERSION" --output-dir "$PWD/dist"
