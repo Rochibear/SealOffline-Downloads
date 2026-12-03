@@ -44,8 +44,8 @@ jobs:
           persist-credentials: false
       - name: Verify and unpack Mac builder
         run: |
-          printf '%s  %s\n' 1e1ba919193a5540888cbef28c801822967cd01a715795181ea968d67aa83113 SealOffline-Mac-CI-Builder-v4.zip | shasum -a 256 -c -
-          unzip -q -o SealOffline-Mac-CI-Builder-v4.zip
+          printf '%s  %s\n' 0e737ba6fe5c287c994ecb067d7d3f6c2518a82e736ad5c965fdd572982a91a2 SealOffline-Mac-CI-Builder-v5.zip | shasum -a 256 -c -
+          unzip -q -o SealOffline-Mac-CI-Builder-v5.zip
       - name: Resolve Windows source
         id: source
         env:
@@ -58,9 +58,9 @@ jobs:
           if [[ -z "$v" ]]; then
             v="$(bash mac-builder/Build-from-GitHub.command --latest-version)"
           fi
-          if [[ ! "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          if [[ ! "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
             if [[ "$GITHUB_EVENT_NAME" == release ]]; then exit 0; fi
-            echo 'Expected a three-part version, such as 0.2.9.' >&2
+            echo 'Expected a three- or four-part version, such as 0.3.9 or 0.3.9.5.' >&2
             exit 1
           fi
           tag="mac-v$v"
