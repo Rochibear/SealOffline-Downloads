@@ -1,0 +1,23 @@
+name: Windows V4.0.9 signed package delivery
+on:
+  push:
+    branches: [codex/windows-v409-delivery]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild and verify signed package bytes
+        run: |
+          curl --fail --location --retry 3 --silent --show-error -o base.zip 'https://github.com/Rochibear/SealOffline-Downloads/releases/download/windows-v4.0.8/SealOffline-Origins-Windows-x64-V4.0.8.zip'
+          python3 release-v409/rebuild.py
+      - name: Upload to the Windows draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/Rochibear/SealOffline-Downloads/releases/470439009 --jq '.draft' | grep -qx true
+          curl --fail-with-body --silent --show-error --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/octet-stream' --data-binary '@SealOffline-Origins-Windows-x64-V4.0.9.zip' 'https://uploads.github.com/repos/Rochibear/SealOffline-Downloads/releases/470439009/assets?name=SealOffline-Origins-Windows-x64-V4.0.9.zip' -o receipt.json
+          python3 -c "import json; assert json.load(open('receipt.json'))['digest']=='sha256:28ae409a99ac5b1401f9e455e0d5203cde30b294d743b39cc682619cf5837906'"
