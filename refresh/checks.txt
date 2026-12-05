@@ -1,0 +1,7 @@
+f556accd6fb8e2e95a82d441a0b1dc522c23cadba8b0c7b919e4b679465f1f19  SealOffline-Origins-Windows-x64-V0.4.1.zip
+b09b472318820fa5c99a6a3a631a93a64026b6cddacad0c78fac51f631c1174d  Windows-4.0.10-to-0.4.1.zip
+400083388373ff6bfb18a6cf360c59c6ccb357423ea33e8b231ad8bbacdfffb4  Windows-4.0.11-to-0.4.1.zip
+3086e28886361c944a3ea76a6ffb2e6ff13ab61ce74cebc1c98e3308be07f8fc  SealOffline-Launcher.exe
+0c113b561f11040e63bc47ec25ef8084b914d4272570ff5e3cf345264f6a976e  SealOffline-Launcher-Refresh.exe
+50ce4a7bcca4785431b75efd51d51cecb96b595b744da34ca49021bddb388fac  windows-update.xml
+149f95ba1eb4469a8ebc648984bad25b161fbdb1ea426933c63b723a1f501fd3  SealOffline-Origins-Windows-x64-V0.4.1.zip.sha256
