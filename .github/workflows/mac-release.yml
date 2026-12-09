@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   package:
-    if: github.event_name != 'release' || (startsWith(github.event.release.tag_name, 'v') && !github.event.release.prerelease)
+    if: github.event_name != 'release' || ((startsWith(github.event.release.tag_name, 'v') || startsWith(github.event.release.tag_name, 'windows-v')) && !github.event.release.prerelease)
     runs-on: macos-15
     timeout-minutes: 30
     permissions:
@@ -44,8 +44,8 @@ jobs:
           persist-credentials: false
       - name: Verify and unpack Mac builder
         run: |
-          printf '%s  %s\n' 0e737ba6fe5c287c994ecb067d7d3f6c2518a82e736ad5c965fdd572982a91a2 SealOffline-Mac-CI-Builder-v5.zip | shasum -a 256 -c -
-          unzip -q -o SealOffline-Mac-CI-Builder-v5.zip
+          printf '%s  %s\n' acfcd7becb9220f254c07bd632299bdda604b5089a94553848b6916cc38b4667 SealOffline-Mac-CI-Builder-v6.zip | shasum -a 256 -c -
+          unzip -q -o SealOffline-Mac-CI-Builder-v6.zip
       - name: Resolve Windows source
         id: source
         env:
@@ -54,7 +54,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           test "$(uname -m)" = arm64
-          v="${REQUESTED:-${EVENT_TAG#v}}"
+          event_version="${EVENT_TAG#windows-}"
+          v="${REQUESTED:-${event_version#v}}"
           if [[ -z "$v" ]]; then
             v="$(bash mac-builder/Build-from-GitHub.command --latest-version)"
           fi
@@ -105,10 +106,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           tag="mac-v$VERSION"
+          source_tag="windows-v$VERSION"
+          if ! gh api "repos/$GH_REPO/releases/tags/$source_tag" --silent; then source_tag="v$VERSION"; fi
           notes="$(mktemp)"
           {
             printf 'Apple Silicon Mac 遊戲 V%s。已有 Mac 登入器的玩家可按「檢查更新」，再選「更新至 V%s」。\n\n' "$VERSION" "$VERSION"
-            printf '使用無網址列的獨立遊戲視窗。更新內容請參考 [V%s 遊戲發行說明](https://github.com/%s/releases/tag/v%s)。\n' "$VERSION" "$GH_REPO" "$VERSION"
+            printf '使用無網址列的獨立遊戲視窗。更新內容請參考 [V%s 遊戲發行說明](https://github.com/%s/releases/tag/%s)。\n' "$VERSION" "$GH_REPO" "$source_tag"
           } > "$notes"
           gh release create "$tag" "dist/$ASSET" --target "$(git rev-parse HEAD)" --latest=false --title "Mac V$VERSION" --notes-file "$notes"
           expected="$(shasum -a 256 "dist/$ASSET" | cut -d ' ' -f 1)"
