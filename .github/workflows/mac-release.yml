@@ -44,8 +44,8 @@ jobs:
           persist-credentials: false
       - name: Verify and unpack Mac builder
         run: |
-          printf '%s  %s\n' 7a12defae973066919567bf8636cf54befa08665e939f4bab1a0766b8faf86b2 SealOffline-Mac-CI-Builder-v7.zip | shasum -a 256 -c -
-          unzip -q -o SealOffline-Mac-CI-Builder-v7.zip
+          printf '%s  %s\n' 1a47d93e54375f4db704ecdf702378fcf7f3ca9f157605c66d1cfe8ae009f86a SealOffline-Mac-CI-Builder-v8.zip | shasum -a 256 -c -
+          unzip -q -o SealOffline-Mac-CI-Builder-v8.zip
       - name: Resolve Windows source
         id: source
         env:
@@ -64,6 +64,8 @@ jobs:
             echo 'Expected a three- or four-part version, such as 0.3.9 or 0.3.9.5.' >&2
             exit 1
           fi
+          source_version="$v"
+          v="$(python3 mac-builder/build-from-github.py "$source_version" --resolved-package-version)"
           tag="mac-v$v"
           asset="SealOffline-Origins-Mac-V$v.dmg"
           if [[ "$PUBLISH" == true ]]; then
@@ -74,15 +76,16 @@ jobs:
               *) echo "$tag already exists with status $statuses. Review the existing release before retrying." >&2; exit 1 ;;
             esac
           fi
-          printf 'version=%s\nasset=%s\n' "$v" "$asset" >> "$GITHUB_OUTPUT"
+          printf 'version=%s\nasset=%s\nsource_version=%s\n' "$v" "$asset" "$source_version" >> "$GITHUB_OUTPUT"
       - name: Verify Windows ZIP and build Apple Silicon DMG
         if: steps.source.outputs.version != ''
         env:
           VERSION: ${{ steps.source.outputs.version }}
+          SOURCE_VERSION: ${{ steps.source.outputs.source_version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p dist
-          bash mac-builder/Build-from-GitHub.command "$VERSION" --output-dir "$PWD/dist"
+          bash mac-builder/Build-from-GitHub.command "$SOURCE_VERSION" --output-dir "$PWD/dist"
       - name: Verify packaged version, architecture and signature
         if: steps.source.outputs.version != ''
         env:
@@ -103,11 +106,12 @@ jobs:
         env:
           VERSION: ${{ steps.source.outputs.version }}
           ASSET: ${{ steps.source.outputs.asset }}
+          SOURCE_VERSION: ${{ steps.source.outputs.source_version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           tag="mac-v$VERSION"
-          source_tag="windows-v$VERSION"
-          if ! gh api "repos/$GH_REPO/releases/tags/$source_tag" --silent; then source_tag="v$VERSION"; fi
+          source_tag="windows-v$SOURCE_VERSION"
+          if ! gh api "repos/$GH_REPO/releases/tags/$source_tag" --silent; then source_tag="v$SOURCE_VERSION"; fi
           notes="$(mktemp)"
           {
             printf 'Apple Silicon Mac 遊戲 V%s。已有 Mac 登入器的玩家可按「檢查更新」，再選「更新至 V%s」。\n\n' "$VERSION" "$VERSION"
