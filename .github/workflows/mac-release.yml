@@ -44,8 +44,8 @@ jobs:
           persist-credentials: false
       - name: Verify and unpack Mac builder
         run: |
-          printf '%s  %s\n' acfcd7becb9220f254c07bd632299bdda604b5089a94553848b6916cc38b4667 SealOffline-Mac-CI-Builder-v6.zip | shasum -a 256 -c -
-          unzip -q -o SealOffline-Mac-CI-Builder-v6.zip
+          printf '%s  %s\n' 7a12defae973066919567bf8636cf54befa08665e939f4bab1a0766b8faf86b2 SealOffline-Mac-CI-Builder-v7.zip | shasum -a 256 -c -
+          unzip -q -o SealOffline-Mac-CI-Builder-v7.zip
       - name: Resolve Windows source
         id: source
         env:
