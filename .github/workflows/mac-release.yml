@@ -44,8 +44,8 @@ jobs:
           persist-credentials: false
       - name: Verify and unpack Mac builder
         run: |
-          printf '%s  %s\n' 1a47d93e54375f4db704ecdf702378fcf7f3ca9f157605c66d1cfe8ae009f86a SealOffline-Mac-CI-Builder-v8.zip | shasum -a 256 -c -
-          unzip -q -o SealOffline-Mac-CI-Builder-v8.zip
+          printf '%s  %s\n' 51c0585236eabf3118b5116b1d84a920822c9783a14514ea64f15d89362ea47f SealOffline-Mac-CI-Builder-v10.zip | shasum -a 256 -c -
+          unzip -q -o SealOffline-Mac-CI-Builder-v10.zip
       - name: Resolve Windows source
         id: source
         env:
@@ -115,7 +115,7 @@ jobs:
           notes="$(mktemp)"
           {
             printf 'Apple Silicon Mac 遊戲 V%s。已有 Mac 登入器的玩家可按「檢查更新」，再選「更新至 V%s」。\n\n' "$VERSION" "$VERSION"
-            printf '使用無網址列的獨立遊戲視窗。更新內容請參考 [V%s 遊戲發行說明](https://github.com/%s/releases/tag/%s)。\n' "$VERSION" "$GH_REPO" "$source_tag"
+            printf '使用無網址列的獨立遊戲視窗。更新內容請參考 [V%s 遊戲發行說明](https://github.com/%s/releases/tag/%s)。\n' "$SOURCE_VERSION" "$GH_REPO" "$source_tag"
           } > "$notes"
           gh release create "$tag" "dist/$ASSET" --target "$(git rev-parse HEAD)" --latest=false --title "Mac V$VERSION" --notes-file "$notes"
           expected="$(shasum -a 256 "dist/$ASSET" | cut -d ' ' -f 1)"
