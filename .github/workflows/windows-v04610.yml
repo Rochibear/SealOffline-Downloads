@@ -1,0 +1,24 @@
+name: Publish Windows V0.4.6.10 left-drag character preview
+on:
+  push:
+    branches: [codex/windows-v04610-release]
+permissions:
+  contents: write
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify release and update Windows
+        working-directory: refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download windows-v0.4.6.9 -p 'SealOffline-Origins-Windows-x64-V0.4.6.9.zip' -O ../base.zip
+          python rebuild.py 'SealOffline-Origins-Windows-x64-V0.4.6.10.zip'
+          sha256sum -c checks.txt
+          gh release create windows-v0.4.6.10 --title 'V0.4.6.10 開發版 · Windows' --notes-file notes.txt 'SealOffline-Origins-Windows-x64-V0.4.6.10.zip' 'SealOffline-Origins-Windows-x64-V0.4.6.10.zip.sha256' Windows-*.zip SealOffline-Launcher*.exe
+          gh release download windows-channel -p windows-update.xml -O ../prior.xml
+          echo '5816d530779a56482c9f66ae5aa3023adf55aa5f7ca3ee03c190507dcde7a3dd  ../prior.xml' | sha256sum -c -
+          gh release upload windows-channel windows-update.xml --clobber
