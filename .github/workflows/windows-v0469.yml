@@ -1,0 +1,24 @@
+name: Publish Windows V0.4.6.9 character creation controls and player names
+on:
+  push:
+    branches: [codex/windows-v0469-release]
+permissions:
+  contents: write
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify release and update Windows
+        working-directory: refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download windows-v0.4.6.8 -p 'SealOffline-Origins-Windows-x64-V0.4.6.8.zip' -O ../base.zip
+          python rebuild.py 'SealOffline-Origins-Windows-x64-V0.4.6.9.zip'
+          sha256sum -c checks.txt
+          gh release create windows-v0.4.6.9 --title 'V0.4.6.9 開發版 · Windows' --notes-file notes.txt 'SealOffline-Origins-Windows-x64-V0.4.6.9.zip' 'SealOffline-Origins-Windows-x64-V0.4.6.9.zip.sha256' Windows-*.zip SealOffline-Launcher*.exe
+          gh release download windows-channel -p windows-update.xml -O ../prior.xml
+          echo '01d1ec2aa6ca26d9b3d8752336ad1e71de0f46ab08aa15c03c096b1f9ad2cc3a  ../prior.xml' | sha256sum -c -
+          gh release upload windows-channel windows-update.xml --clobber
