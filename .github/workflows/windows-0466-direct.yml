@@ -1,0 +1,26 @@
+name: Publish V0.4.6.6 Windows direct updates
+on:
+  push:
+    branches: [codex/windows-0466-direct-deltas]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish five incremental packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: direct0466
+        run: |
+          set -euo pipefail
+          sha256sum -c checks.txt
+          gh release download windows-channel -p windows-update.xml -O ../previous.xml
+          echo 'b2cd93e4427e7c7e298f9377337fa1a6fedda65ea4d8d374a589ef35bb0caa53  ../previous.xml' | sha256sum -c -
+          gh release upload windows-v0.4.6.6 Windows-*.zip
+          mkdir ../verified
+          for f in Windows-*.zip; do gh release download windows-v0.4.6.6 -p "$f" -O "../verified/$f"; cmp "$f" "../verified/$f"; done
+          gh release download windows-channel -p windows-update.xml -O ../latest.xml
+          cmp ../latest.xml ../previous.xml
+          gh release upload windows-channel windows-update.xml --clobber
