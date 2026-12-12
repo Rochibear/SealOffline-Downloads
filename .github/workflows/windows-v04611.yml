@@ -1,0 +1,24 @@
+name: Publish Windows V0.4.6.11 towns, quests and priest effects
+on:
+  push:
+    branches: [codex/windows-v04611-release]
+permissions:
+  contents: write
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify release and update Windows
+        working-directory: refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download windows-v0.4.6.10 -p 'SealOffline-Origins-Windows-x64-V0.4.6.10.zip' -O ../base.zip
+          python rebuild.py 'SealOffline-Origins-Windows-x64-V0.4.6.11.zip'
+          sha256sum -c checks.txt
+          gh release create windows-v0.4.6.11 --title 'V0.4.6.11 開發版 · Windows' --notes-file notes.txt 'SealOffline-Origins-Windows-x64-V0.4.6.11.zip' 'SealOffline-Origins-Windows-x64-V0.4.6.11.zip.sha256' Windows-*.zip SealOffline-Launcher*.exe
+          gh release download windows-channel -p windows-update.xml -O ../prior.xml
+          echo '06e51491b46ba6a963dcd25c6edcbc5e30cca88dccee6fcf7f06260f7f6ebd54  ../prior.xml' | sha256sum -c -
+          gh release upload windows-channel windows-update.xml --clobber
