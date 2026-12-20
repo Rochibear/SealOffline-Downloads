@@ -1,0 +1,26 @@
+name: Publish Windows V0.5.5 story skill trees and gamepad controls
+on:
+  push:
+    branches: [codex/windows-v055-release]
+permissions:
+  contents: write
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify release and update Windows
+        working-directory: refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download windows-v0.5.4 -p 'SealOffline-Origins-Windows-x64-V0.5.4.zip' -O ../base.zip
+          python rebuild.py 'SealOffline-Origins-Windows-x64-V0.5.5.zip'
+          sha256sum -c checks.txt
+          gh release download windows-channel -p windows-update.xml -O ../baseline.xml
+          echo '2d6a8072cfd6ce31a9a8c5106dc7b6e07c9e5d04e7acc9ed3d15812410c12875  ../baseline.xml' | sha256sum -c -
+          gh release create windows-v0.5.5 --target "$GITHUB_SHA" --title 'V0.5.5 開發版 · Windows' --notes-file notes.txt 'SealOffline-Origins-Windows-x64-V0.5.5.zip' 'SealOffline-Origins-Windows-x64-V0.5.5.zip.sha256' Windows-*.zip SealOffline-Launcher*.exe
+          gh release download windows-channel -p windows-update.xml -O ../prior.xml
+          echo '2d6a8072cfd6ce31a9a8c5106dc7b6e07c9e5d04e7acc9ed3d15812410c12875  ../prior.xml' | sha256sum -c -
+          gh release upload windows-channel windows-update.xml --clobber
