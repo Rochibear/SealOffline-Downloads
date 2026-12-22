@@ -1,0 +1,26 @@
+name: Publish Windows V0.6.0.2 dungeon darkness and torch interactions
+on:
+  push:
+    branches: [codex/windows-v0602-release]
+permissions:
+  contents: write
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify release and update Windows
+        working-directory: refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download windows-v0.6.0.1 -p 'SealOffline-Origins-Windows-x64-V0.6.0.1.zip' -O ../base.zip
+          python rebuild.py 'SealOffline-Origins-Windows-x64-V0.6.0.2.zip'
+          sha256sum -c checks.txt
+          gh release download windows-channel -p windows-update.xml -O ../baseline.xml
+          echo '188df458c77f9e0b3efd11cacaf6d82d0fe92b18a4c04b77e7cbe11ddd6cbed9  ../baseline.xml' | sha256sum -c -
+          gh release create windows-v0.6.0.2 --target "$GITHUB_SHA" --title 'V0.6.0.2 開發版 · Windows' --notes-file notes.txt 'SealOffline-Origins-Windows-x64-V0.6.0.2.zip' 'SealOffline-Origins-Windows-x64-V0.6.0.2.zip.sha256' Windows-*.zip SealOffline-Launcher*.exe
+          gh release download windows-channel -p windows-update.xml -O ../prior.xml
+          echo '188df458c77f9e0b3efd11cacaf6d82d0fe92b18a4c04b77e7cbe11ddd6cbed9  ../prior.xml' | sha256sum -c -
+          gh release upload windows-channel windows-update.xml --clobber
