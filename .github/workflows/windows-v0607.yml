@@ -1,0 +1,26 @@
+name: Publish Windows V0.6.0.7 Village Coach and Forest Road
+on:
+  push:
+    branches: [codex/windows-v0607-release]
+permissions:
+  contents: write
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify release and update Windows
+        working-directory: refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download windows-v0.6.0.6 -p 'SealOffline-Origins-Windows-x64-V0.6.0.6.zip' -O ../base.zip
+          python rebuild.py 'SealOffline-Origins-Windows-x64-V0.6.0.7.zip'
+          sha256sum -c checks.txt
+          gh release download windows-channel -p windows-update.xml -O ../baseline.xml
+          echo '212a5244c3e3bdfb41d725297628a797ae4fbd598c38f2358e343dd2116d5858  ../baseline.xml' | sha256sum -c -
+          gh release create windows-v0.6.0.7 --target "$GITHUB_SHA" --title 'V0.6.0.7 開發版 · Windows' --notes-file notes.txt 'SealOffline-Origins-Windows-x64-V0.6.0.7.zip' 'SealOffline-Origins-Windows-x64-V0.6.0.7.zip.sha256' Windows-*.zip SealOffline-Launcher*.exe
+          gh release download windows-channel -p windows-update.xml -O ../prior.xml
+          echo '212a5244c3e3bdfb41d725297628a797ae4fbd598c38f2358e343dd2116d5858  ../prior.xml' | sha256sum -c -
+          gh release upload windows-channel windows-update.xml --clobber
