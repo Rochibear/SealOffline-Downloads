@@ -1,0 +1,33 @@
+name: Publish Windows V0.6.0.11 Skill Audio and Hairstyles
+on:
+  push:
+    branches: [codex/windows-v06011-release]
+permissions:
+  contents: write
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify release and update Windows
+        working-directory: refresh
+        env:
+          GH_REPO: Rochibear/SealOffline-Downloads
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download windows-v0.6.0.10 -p 'SealOffline-Origins-Windows-x64-V0.6.0.10.zip' -O ../base.zip
+          echo '5392c1cfff6d9e10a7b9c8dce23cf2208676a2a5198556c919f692d4288393df  ../base.zip' | sha256sum -c -
+          python rebuild.py 'SealOffline-Origins-Windows-x64-V0.6.0.11.zip'
+          sha256sum -c checks.txt
+          gh release download windows-channel -p windows-update.xml -O ../baseline.xml
+          echo 'd1f518a121eee2bede53598a667e43b05863ecf0c7f1201e288137da457e45d7  ../baseline.xml' | sha256sum -c -
+          gh release create windows-v0.6.0.11 --latest --target "$GITHUB_SHA" --title 'V0.6.0.11 開發版 · Windows' --notes-file notes.txt 'SealOffline-Origins-Windows-x64-V0.6.0.11.zip' 'SealOffline-Origins-Windows-x64-V0.6.0.11.zip.sha256' Windows-*.zip SealOffline-Launcher*.exe
+          gh api repos/$GH_REPO/releases/tags/windows-v0.6.0.11 --jq '.assets[] | [.digest,.name] | @tsv' > ../release-list
+          python verify_assets.py
+          gh release download windows-channel -p windows-update.xml -O ../prior.xml
+          echo 'd1f518a121eee2bede53598a667e43b05863ecf0c7f1201e288137da457e45d7  ../prior.xml' | sha256sum -c -
+          gh release upload windows-channel windows-update.xml --clobber
+          gh api repos/$GH_REPO/releases/tags/windows-channel --jq '.assets[] | select(.name=="windows-update.xml") | .digest' | grep -Fx 'sha256:d1941018613727cf37643d253512b09b259918b1fef73775b3c3273ab1f4462e'
