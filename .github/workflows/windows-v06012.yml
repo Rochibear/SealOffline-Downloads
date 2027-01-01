@@ -1,0 +1,33 @@
+name: Publish Windows V0.6.0.12 Frame Generation and Performance HUD
+on:
+  push:
+    branches: [codex/windows-v06012-release]
+permissions:
+  contents: write
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify release and update Windows
+        working-directory: refresh
+        env:
+          GH_REPO: Rochibear/SealOffline-Downloads
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download windows-v0.6.0.11 -p 'SealOffline-Origins-Windows-x64-V0.6.0.11.zip' -O ../base.zip
+          echo 'ec4f27a0bcc9b2d8ce4591629c27f22174ca3514fda865cff97c446ba244a48b  ../base.zip' | sha256sum -c -
+          python rebuild.py 'SealOffline-Origins-Windows-x64-V0.6.0.12.zip'
+          sha256sum -c checks.txt
+          gh release download windows-channel -p windows-update.xml -O ../baseline.xml
+          echo 'd1941018613727cf37643d253512b09b259918b1fef73775b3c3273ab1f4462e  ../baseline.xml' | sha256sum -c -
+          gh release create windows-v0.6.0.12 --latest --target "$GITHUB_SHA" --title 'V0.6.0.12 開發版 · Windows' --notes-file notes.txt 'SealOffline-Origins-Windows-x64-V0.6.0.12.zip' 'SealOffline-Origins-Windows-x64-V0.6.0.12.zip.sha256' Windows-*.zip SealOffline-Launcher*.exe
+          gh api repos/$GH_REPO/releases/tags/windows-v0.6.0.12 --jq '.assets[] | [.digest,.name] | @tsv' > ../release-list
+          python verify_assets.py
+          gh release download windows-channel -p windows-update.xml -O ../prior.xml
+          echo 'd1941018613727cf37643d253512b09b259918b1fef73775b3c3273ab1f4462e  ../prior.xml' | sha256sum -c -
+          gh release upload windows-channel windows-update.xml --clobber
+          gh api repos/$GH_REPO/releases/tags/windows-channel --jq '.assets[] | select(.name=="windows-update.xml") | .digest' | grep -Fx 'sha256:e42173b5f4360ef0531d6f55e2600b952f57eb2b92263f09e631c87b1c57d177'
