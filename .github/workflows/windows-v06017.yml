@@ -1,0 +1,33 @@
+name: Publish Windows V0.6.0.17 minimap and loot improvements
+on:
+  push:
+    branches: [codex/windows-v06017-release]
+permissions:
+  contents: write
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify release and update Windows
+        working-directory: refresh
+        env:
+          GH_REPO: Rochibear/SealOffline-Downloads
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download windows-v0.6.0.16 -p 'SealOffline-Origins-Windows-x64-V0.6.0.16.zip' -O ../base.zip
+          echo 'c63c891396549c53d5fbf7df5e70042719f425a0817af0f0239c9c5b2cd613b9  ../base.zip' | sha256sum -c -
+          python rebuild.py 'SealOffline-Origins-Windows-x64-V0.6.0.17.zip'
+          sha256sum -c checks.txt
+          gh release download windows-channel -p windows-update.xml -O ../baseline.xml
+          echo '31937f88c549515332e39a532454f515334c1a669b40918ebc1f298340d84520  ../baseline.xml' | sha256sum -c -
+          gh release create windows-v0.6.0.17 --latest --target "$GITHUB_SHA" --title 'V0.6.0.17 開發版 · Windows' --notes-file notes.txt 'SealOffline-Origins-Windows-x64-V0.6.0.17.zip' 'SealOffline-Origins-Windows-x64-V0.6.0.17.zip.sha256' Windows-*.zip SealOffline-Launcher*.exe
+          gh api repos/$GH_REPO/releases/tags/windows-v0.6.0.17 --jq '.assets[] | [.digest,.name] | @tsv' > ../release-list
+          python verify_assets.py
+          gh release download windows-channel -p windows-update.xml -O ../prior.xml
+          echo '31937f88c549515332e39a532454f515334c1a669b40918ebc1f298340d84520  ../prior.xml' | sha256sum -c -
+          gh release upload windows-channel windows-update.xml --clobber
+          gh api repos/$GH_REPO/releases/tags/windows-channel --jq '.assets[] | select(.name=="windows-update.xml") | .digest' | grep -Fx 'sha256:38614d718375b2bd2818a13d32ef75734baaa562700503e8454ccb7efd4fd2aa'
